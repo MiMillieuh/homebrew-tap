@@ -36,12 +36,21 @@ class Gamemode < Formula
         echo "Run this with sudo: sudo #{bin}/gamemode-setup" >&2
         exit 1
       fi
+      user="${SUDO_USER:-$USER}"
       prefix="$(cd "$(dirname "$0")/.." && pwd)"
       install -Dm644 "$prefix/share/polkit-1/actions/com.feralinteractive.GameMode.policy" \\
         /usr/share/polkit-1/actions/com.feralinteractive.GameMode.policy
       groupadd -f gamemode
-      usermod -aG gamemode "${SUDO_USER:-$USER}"
-      echo "Done. Log out and back in, then: brew services restart gamemode"
+      usermod -aG gamemode "$user"
+      home="$(getent passwd "$user" | cut -d: -f6)"
+      install -Dm644 -o "$user" -g "$user" \\
+        "$prefix/share/gamemode/example/gamemode.ini" "$home/.config/gamemode.ini"
+      uid="$(id -u "$user")"
+      runuser -u "$user" -- env -u SUDO_USER \\
+        XDG_RUNTIME_DIR="/run/user/$uid" \\
+        DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \\
+        #{HOMEBREW_PREFIX}/bin/brew services restart gamemode || true
+      echo "Done. Log out and back in, then run: brew services restart gamemode"
     SH
     chmod 0755, bin/"gamemode-setup"
   end
@@ -52,15 +61,8 @@ class Gamemode < Formula
   end
 
   def caveats
-    <<~EOS
-      Start the daemon as a user service:
-        brew services start gamemode
-      To enable the privileged optimisations (CPU governor, renice, core
-      parking, GPU clocking) run once, then log out and back in:
-        sudo #{opt_bin}/gamemode-setup
-      An example config you can copy to ~/.config/gamemode.ini:
-        #{opt_prefix}/share/gamemode/example/gamemode.ini
-    EOS
+    "To enable the privileged optimisations, run once with sudo:\n" \
+    "  sudo #{opt_bin}/gamemode-setup"
   end
 
   test do
