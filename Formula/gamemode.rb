@@ -28,6 +28,11 @@ class Gamemode < Formula
     system "meson", "install", "-C", "build"
   end
 
+  service do
+    run [opt_bin/"gamemoded"]
+    keep_alive true
+  end
+
   def caveats
     <<~EOS
       gamemoded talks to your systemd user session, so it must run as your user,
@@ -38,9 +43,14 @@ class Gamemode < Formula
       The sysusers snippet Homebrew installed for you is at
         #{opt_prefix}/lib/sysusers.d/gamemode.conf
       Copy it to /etc/sysusers.d/ instead if you prefer systemd to create the group.
-      Add a PAM limits file under /etc/security/limits.d/ as described in the
-      GameMode README, log out and back in, then start the daemon:
-        systemctl --user enable --now gamemoded.service
+      Start the daemon as a user service:
+        brew services start gamemode
+      For the privileged parts (renicing, sysfs writes) to work, install the
+      polkit action and PAM limits yourself:
+        sudo cp #{opt_prefix}/share/polkit-1/actions/com.feralinteractive.GameMode.policy /usr/share/polkit-1/actions/
+        sudo cp #{opt_prefix}/share/gamemode/example/gamemode.ini /etc/gamemode.ini
+      then add a PAM limits file under /etc/security/limits.d/ as described in
+      the GameMode README, and log out and back in.
     EOS
   end
 
