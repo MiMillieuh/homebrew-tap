@@ -33,8 +33,19 @@ class Thinkfan < Formula
       On ThinkPads, fan control may also need to be enabled in the kernel:
         echo "options thinkpad_acpi fan_control=1" |
           sudo tee /etc/modprobe.d/99-thinkfan.conf
+      To run as a system service (starts at boot, runs as root):
+        sudo brew services start thinkfan
       See also: man thinkfan(1), man thinkfan.conf(5)
     EOS
+  end
+
+  service do
+    # `-n` keeps thinkfan in the foreground: brew's generated unit is
+    # Type=simple. Root is required for the PID file (/run) and for
+    # writing fan control values in sysfs.
+    run [opt_sbin/"thinkfan", "-n"]
+    keep_alive true
+    require_root true
   end
 
   test do
