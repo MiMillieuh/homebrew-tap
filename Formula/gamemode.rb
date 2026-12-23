@@ -44,11 +44,16 @@ class Gamemode < Formula
       if [ ! -e "/usr/share/polkit-1/actions/$action" ]; then
         install -Dm644 "$prefix/share/polkit-1/actions/$action" "/etc/polkit-1/actions/$action"
       fi
+      rules="gamemode.rules"
+      if [ ! -e "/usr/share/polkit-1/rules.d/$rules" ]; then
+        install -Dm644 "$prefix/share/polkit-1/rules.d/$rules" "/etc/polkit-1/rules.d/$rules"
+      fi
       groupadd -f gamemode
       usermod -aG gamemode "$user"
       home="$(getent passwd "$user" | cut -d: -f6)"
       install -Dm644 -o "$user" -g "$user" \\
         "$prefix/share/gamemode/gamemode.ini" "$home/.config/gamemode.ini"
+      systemctl restart polkit 2>/dev/null || systemctl restart polkitd 2>/dev/null || true
       uid="$(id -u "$user")"
       brew_restart="#{HOMEBREW_PREFIX}/bin/brew services restart gamemode"
       restart_failed=""
@@ -63,7 +68,7 @@ class Gamemode < Formula
       if [ -n "$restart_failed" ]; then
         echo "Could not restart the service now (no user session bus?). After logging back in, run: brew services restart gamemode"
       else
-        echo "Done. Log out and back in, then run: brew services restart gamemode"
+        echo "Done. Log out and back in so the gamemode group takes effect, then run: brew services restart gamemode"
       fi
     SH
     chmod 0755, bin/"gamemode-setup"
