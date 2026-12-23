@@ -27,6 +27,8 @@ class Gamemode < Formula
     system "meson", "compile", "-C", "build", "--verbose"
     system "meson", "install", "-C", "build"
 
+    (share/"gamemode").install "example/gamemode.ini"
+
     inreplace bin/"gamemoderun", "libgamemodeauto.so.0", lib/"libgamemodeauto.so.0"
 
     (bin/"gamemode-setup").write <<~SH
@@ -46,7 +48,7 @@ class Gamemode < Formula
       usermod -aG gamemode "$user"
       home="$(getent passwd "$user" | cut -d: -f6)"
       install -Dm644 -o "$user" -g "$user" \\
-        "$prefix/share/gamemode/example/gamemode.ini" "$home/.config/gamemode.ini"
+        "$prefix/share/gamemode/gamemode.ini" "$home/.config/gamemode.ini"
       uid="$(id -u "$user")"
       runuser -u "$user" -- env -u SUDO_USER \\
         XDG_RUNTIME_DIR="/run/user/$uid" \\
