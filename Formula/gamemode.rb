@@ -27,7 +27,7 @@ class Gamemode < Formula
     system "meson", "compile", "-C", "build", "--verbose"
     system "meson", "install", "-C", "build"
 
-    (share/"gamemode").install "example/gamemode.ini"
+    pkgshare.install "example/gamemode.ini"
 
     inreplace bin/"gamemoderun", "libgamemodeauto.so.0", lib/"libgamemodeauto.so.0"
 
@@ -74,14 +74,16 @@ class Gamemode < Formula
     chmod 0755, bin/"gamemode-setup"
   end
 
+  def caveats
+    <<~EOS
+      To enable the privileged optimisations, run once with sudo:
+        sudo #{opt_bin}/gamemode-setup
+    EOS
+  end
+
   service do
     run [opt_bin/"gamemoded"]
     keep_alive true
-  end
-
-  def caveats
-    "To enable the privileged optimisations, run once with sudo:\n" \
-    "  sudo #{opt_bin}/gamemode-setup"
   end
 
   test do
