@@ -38,8 +38,10 @@ class Gamemode < Formula
       fi
       user="${SUDO_USER:-$USER}"
       prefix="$(cd "$(dirname "$0")/.." && pwd)"
-      install -Dm644 "$prefix/share/polkit-1/actions/com.feralinteractive.GameMode.policy" \\
-        /usr/share/polkit-1/actions/com.feralinteractive.GameMode.policy
+      action="com.feralinteractive.GameMode.policy"
+      if [ ! -e "/usr/share/polkit-1/actions/$action" ]; then
+        install -Dm644 "$prefix/share/polkit-1/actions/$action" "/etc/polkit-1/actions/$action"
+      fi
       groupadd -f gamemode
       usermod -aG gamemode "$user"
       home="$(getent passwd "$user" | cut -d: -f6)"
