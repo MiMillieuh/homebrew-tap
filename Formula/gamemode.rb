@@ -50,11 +50,21 @@ class Gamemode < Formula
       install -Dm644 -o "$user" -g "$user" \\
         "$prefix/share/gamemode/gamemode.ini" "$home/.config/gamemode.ini"
       uid="$(id -u "$user")"
-      runuser -u "$user" -- env -u SUDO_USER \\
-        XDG_RUNTIME_DIR="/run/user/$uid" \\
-        DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \\
-        #{HOMEBREW_PREFIX}/bin/brew services restart gamemode || true
-      echo "Done. Log out and back in, then run: brew services restart gamemode"
+      brew_restart="#{HOMEBREW_PREFIX}/bin/brew services restart gamemode"
+      restart_failed=""
+      if command -v runuser >/dev/null 2>&1; then
+        runuser -u "$user" -- env -u SUDO_USER \\
+          XDG_RUNTIME_DIR="/run/user/$uid" \\
+          DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \\
+          $brew_restart || restart_failed=1
+      else
+        su -s /bin/sh "$user" -c "env -u SUDO_USER XDG_RUNTIME_DIR=/run/user/$uid DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$uid/bus $brew_restart" || restart_failed=1
+      fi
+      if [ -n "$restart_failed" ]; then
+        echo "Could not restart the service now (no user session bus?). After logging back in, run: brew services restart gamemode"
+      else
+        echo "Done. Log out and back in, then run: brew services restart gamemode"
+      fi
     SH
     chmod 0755, bin/"gamemode-setup"
   end
